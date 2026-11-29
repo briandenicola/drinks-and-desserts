@@ -96,7 +96,7 @@ None of these tools create, modify, or delete data.
 
 | Tool | Description |
 |---|---|
-| `get_recommendations` | Runs the AI recommendation pipeline (same engine as the in-app Recommendations feature — see [Recommendation Engine](recommendation-engine.md)) against the user's rating history, with optional free-text preferences and item-type filters. Read-only with respect to collection data; makes a live call to Azure AI Foundry. |
+| `get_recommendations` | Runs the AI recommendation pipeline (same engine as the in-app Recommendations feature — see [Recommendation Engine](recommendation-engine.md)) against the user's rating history, with optional free-text preferences and item-type filters. Applies the user's saved likes/dislikes and recommendation memory, and records what it returns in that memory so later calls do not repeat it. Read-only with respect to collection data; makes a live call to Azure AI Foundry. |
 
 `get_recommendations` does not accept a menu photo via MCP (the in-app feature does) — it is
 intentionally kept to simple text-in/JSON-out input so it works well from any MCP client.

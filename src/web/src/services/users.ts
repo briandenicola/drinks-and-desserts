@@ -22,6 +22,9 @@ export interface User {
     pushoverEnabled?: boolean
     pushoverSound?: boolean
     theme?: string | null
+    /** Standing likes/dislikes the recommendation engine applies to every request */
+    tasteLikes?: string[] | null
+    tasteDislikes?: string[] | null
   }
   createdAt: string
   updatedAt: string

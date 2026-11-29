@@ -71,8 +71,11 @@ infer items, venues, ratings, or stats that tools did not return.
 inference call (Azure AI Foundry) against the user's rating history and
 returns personalized suggestions with confidence scores and reasoning. It
 accepts optional free-text `preferences` and `itemTypes` filters, and a
-`limit` (max 10). It does not accept a menu photo over MCP and does not
-modify any data — calling it has no side effects on the user's collection.
+`limit` (max 10). It applies the user's saved likes/dislikes and skips items
+it suggested before or the user dismissed. It does not accept a menu photo
+over MCP. It has no side effects on the user's collection; the only thing it
+writes is the recommendation memory (what it suggested), so repeated calls
+return new items rather than the same list.
 
 If a call to `get_recommendations` fails with a capability error, tell the
 user their API key needs to be recreated with the `agentic` capability

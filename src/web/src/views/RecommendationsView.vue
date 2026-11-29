@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 import { useCamera } from '../composables/useCamera'
 import { useBreakpoint } from '../composables/useBreakpoint'
 import { useRecommendationsStore } from '../stores/recommendations'
+import TasteMemoryCard from '../components/recommendations/TasteMemoryCard.vue'
 
 const { isDesktop } = useBreakpoint()
 const { photos, previews, addFromInput, removePhoto, clearPhotos } = useCamera()
@@ -25,6 +26,7 @@ const {
   savingItems,
   isSavingThread,
   savedThreadId,
+  dismissingItems,
   hasRecommendations,
 } = storeToRefs(store)
 
@@ -113,6 +115,8 @@ onMounted(() => {
       Rate some items first to get personalized recommendations.
     </div>
 
+    <TasteMemoryCard />
+
     <!-- Menu Photo Upload (Optional) -->
     <div class="mb-6">
       <label class="block text-sm text-th-accent mb-2">
@@ -157,7 +161,7 @@ onMounted(() => {
     <!-- Preferences -->
     <div class="mb-6">
       <label class="block text-sm text-th-accent mb-2">
-        Additional Preferences <span class="text-th-muted/60">(optional)</span>
+        Preferences for This Request <span class="text-th-muted/60">(optional)</span>
       </label>
       <textarea
         v-model="preferences"
@@ -253,6 +257,9 @@ onMounted(() => {
             <span v-if="rec.matchedFromMenu" class="text-xs bg-th-success/15 text-th-success-soft px-2 py-1 rounded">
               On menu
             </span>
+            <span v-if="rec.previouslyRecommended" class="text-xs bg-th-inset text-th-muted px-2 py-1 rounded">
+              Suggested before
+            </span>
             <button
               v-if="!savedItems.has(index)"
               :disabled="savingItems.has(index)"
@@ -265,6 +272,15 @@ onMounted(() => {
             <span v-else class="text-xs bg-th-success/15 text-th-success-soft px-2 py-1 rounded">
               Saved
             </span>
+            <button
+              :disabled="dismissingItems.has(index)"
+              @click="store.dismissRecommendation(rec, index)"
+              title="Don't recommend this again"
+              class="text-xs bg-th-danger/15 hover:bg-th-danger/25 text-th-danger-soft px-2 py-1 rounded transition-colors disabled:opacity-50"
+            >
+              <span v-if="dismissingItems.has(index)">Dismissing...</span>
+              <span v-else>Not for me</span>
+            </button>
           </div>
         </div>
         <p class="text-sm text-th-text/70 mt-2">{{ rec.reason }}</p>

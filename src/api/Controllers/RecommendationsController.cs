@@ -195,6 +195,91 @@ public class RecommendationsController : ControllerBase
             return StatusCode(500, new { error = "Failed to delete recommendation thread" });
         }
     }
+
+    /// <summary>
+    /// What the engine remembers: items already suggested and items the user dismissed
+    /// </summary>
+    [HttpGet("memory")]
+    public async Task<ActionResult<RecommendationMemory>> GetMemory(CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+
+        try
+        {
+            return Ok(await _recommendationService.GetRecommendationMemoryAsync(userId, cancellationToken));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error loading recommendation memory for user {UserId}", userId);
+            return StatusCode(500, new { error = "Failed to load recommendation memory" });
+        }
+    }
+
+    /// <summary>
+    /// Mark an item as "not for me" so it is never recommended again
+    /// </summary>
+    [HttpPost("memory/dismiss")]
+    public async Task<ActionResult<RecommendationMemory>> Dismiss(
+        [FromBody] DismissRecommendationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > 200)
+        {
+            return BadRequest(new { error = "Name is required (200 characters at most)" });
+        }
+
+        try
+        {
+            return Ok(await _recommendationService.DismissRecommendationAsync(userId, request, cancellationToken));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error dismissing a recommendation for user {UserId}", userId);
+            return StatusCode(500, new { error = "Failed to dismiss recommendation" });
+        }
+    }
+
+    /// <summary>
+    /// Forget a single remembered or dismissed item
+    /// </summary>
+    [HttpDelete("memory/{entryId}")]
+    public async Task<ActionResult> RemoveMemoryEntry(string entryId, CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+
+        try
+        {
+            await _recommendationService.RemoveRecommendationMemoryEntryAsync(userId, entryId, cancellationToken);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error removing recommendation memory entry {EntryId} for user {UserId}", entryId, userId);
+            return StatusCode(500, new { error = "Failed to update recommendation memory" });
+        }
+    }
+
+    /// <summary>
+    /// Forget everything the engine remembers for this user
+    /// </summary>
+    [HttpDelete("memory")]
+    public async Task<ActionResult> ClearMemory(CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+
+        try
+        {
+            await _recommendationService.ClearRecommendationMemoryAsync(userId, cancellationToken);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error clearing recommendation memory for user {UserId}", userId);
+            return StatusCode(500, new { error = "Failed to clear recommendation memory" });
+        }
+    }
 }
 
 public class MenuExtractionRequest
