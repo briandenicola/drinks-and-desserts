@@ -60,9 +60,9 @@ Recommendations have **no such requirements**:
 ### 5. Stateless vs Stateful Operations
 
 - **Agents**: Maintain conversation state across multiple turns (Vision → Expert → Curator feedback loop)
-- **Recommendations**: Stateless function call (user profile in → recommendations out)
+- **Recommendations**: One inference call per request, with no conversation state (user profile + saved context in → recommendations out)
 
-The agent framework shines for stateful, multi-turn workflows. Recommendations are pure functions that don't benefit from state management.
+The agent framework shines for stateful, multi-turn workflows. The only state recommendations keep is a small per-user memory document (see [Taste Preferences and Memory](#taste-preferences-and-memory)), which is read before the call and written after it — no agent thread is needed for that.
 
 ## Architecture
 
@@ -72,6 +72,8 @@ The agent framework shines for stateful, multi-turn workflows. Recommendations a
 ┌─────────────────────────────────────────────────┐
 │ User Input                                       │
 │  • Rating history (required)                    │
+│  • Saved likes / dislikes (profile)             │
+│  • Memory: past suggestions + dismissals        │
 │  • Text preferences (optional)                  │
 │  • Menu photo (optional)                        │
 │  • Item type filters (optional)                 │
@@ -323,6 +325,43 @@ private async Task<RecommendationResponse> GenerateRecommendationsAsync(
    - "Recommended because you rated similar smoky scotches highly"
    - "Matches your preference for full-bodied red wines"
 
+## Taste Preferences and Memory
+
+Two pieces of saved context shape every request, in addition to the rating history.
+
+### Standing likes and dislikes
+
+Users keep two short lists on their profile (`preferences.tasteLikes` and `preferences.tasteDislikes`
+on the user document, edited from the Recommendations page). They are sent to the model as a
+"Standing Taste Preferences" section: likes are favored, dislikes are excluded even when the rating
+history points the other way. The free-text box on the page is for one request only; if it explicitly
+asks for something on the dislike list, the request wins for that answer.
+
+Limits: 25 entries per list, 100 characters each. `PUT /api/users/me` keeps the saved lists when a
+client omits them and replaces them when it sends a list (an empty list clears it).
+
+The profile also now reports the user's lowest-rated items (2.0 stars and below), so the model sees
+what the user did not enjoy, not only the 4.0+ favorites.
+
+### Memory of past recommendations
+
+Every successful generation is recorded in the `recommendation-memory` container: one document per
+user (`id` = user id) holding up to 150 entries with the item name, type, brand, first/last suggested
+dates, a count, and a `dismissed` flag. Items are matched by name, case-insensitively.
+
+- **Already suggested** entries are listed in the prompt (40 most recent) with an instruction not to
+  repeat them. When a menu photo is supplied the menu limits the choices, so a repeat is allowed if it
+  is on the menu and among the best fits. Repeats that still come back are flagged
+  `previouslyRecommended` in the response ("Suggested before" in the UI).
+- **Dismissed** entries ("Not for me" in the UI) are listed as never-recommend items, and are also
+  removed from the model's answer server-side, so a dismissed item cannot come back even if the model
+  ignores the instruction. A response can therefore contain fewer items than `limit`.
+- When memory is full, the oldest plain suggestions are dropped first; dismissals are kept.
+- Memory is best-effort: if it cannot be read or written, recommendations are still returned.
+
+Memory is separate from recommendation history (`recommendation-threads`), which only holds results
+the user chose to save.
+
 ## Key Differences: Recommendations vs Capture Workflow
 
 | Aspect | Capture Workflow | Recommendation Engine |
@@ -330,7 +369,7 @@ private async Task<RecommendationResponse> GenerateRecommendationsAsync(
 | **AI Framework** | Azure AI Foundry Agents (Microsoft Agent Framework) | Direct Azure OpenAI inference via AI Foundry SDK |
 | **Orchestration** | Multi-agent graph (Vision → Expert → Curator) | Single-shot inference (no orchestration) |
 | **AI Calls** | 3-6 calls per capture (with refinement loops) | 1-2 calls per recommendation (menu + recs) |
-| **State Management** | Stateful multi-turn conversations | Stateless function calls |
+| **State Management** | Stateful multi-turn conversations | No conversation state; one memory document per user |
 | **Validation** | Data Curator validates and refines | No validation needed |
 | **Retry Logic** | Refinement feedback loop (max 2 retries) | None (graceful failure with empty list) |
 | **Latency** | 10-30 seconds (multi-agent coordination) | 2-5 seconds (direct inference) |
@@ -499,6 +538,15 @@ Get user's rating profile (for debugging)
 }
 ```
 
+### Memory endpoints
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/recommendations/memory` | The user's memory document (suggested and dismissed entries) |
+| `POST /api/recommendations/memory/dismiss` | Body `{ "name", "type"?, "brand"? }`. Marks an item as "not for me" |
+| `DELETE /api/recommendations/memory/{entryId}` | Forget one entry (also undoes a dismissal) |
+| `DELETE /api/recommendations/memory` | Forget everything |
+
 ### POST /api/recommendations/extract-menu
 Extract items from menu photo (standalone)
 
@@ -530,9 +578,10 @@ The recommendations feature is exposed through `/recommendations` route:
 1. User navigates to Recommendations tab
 2. (Optional) Takes photo of menu or enters preferences
 3. (Optional) Filters by item type
-4. Clicks "Get Recommendations"
-5. System builds profile, extracts menu items (if photo), generates recommendations
-6. Displays ranked list with reasoning and confidence scores
+4. (Optional) Maintains saved likes/dislikes in the Taste Preferences card (`src/web/src/components/recommendations/TasteMemoryCard.vue`)
+5. Clicks "Get Recommendations"
+6. System builds profile, loads saved preferences and memory, extracts menu items (if photo), generates recommendations
+7. Displays ranked list with reasoning and confidence scores; "Not for me" dismisses an item for good
 
 ## Performance Characteristics
 
@@ -561,7 +610,6 @@ Potential improvements that could leverage AI:
 2. **Temporal Patterns**: Suggest items based on time of day, season, occasion
 3. **Venue Context**: If at known venue, prioritize items user hasn't tried there
 4. **Price Awareness**: Filter recommendations by price range (if menu has pricing)
-5. **Dietary Restrictions**: Respect allergies, preferences (e.g., "no peat", "vegetarian desserts")
 
 All of these could be implemented with **direct inference** — no need for agent orchestration.
 

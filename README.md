@@ -5,7 +5,7 @@ Track your drinks, coffee, desserts, and venues. Snap a photo, let AI do the res
 ## Features
 
 - **Photo Capture** with AI-powered item identification (1-3 items per capture)
-- **AI Recommendations** — personalized suggestions based on your rating history, optional menu photo analysis, and preference filters
+- **AI Recommendations** — personalized suggestions based on your rating history, saved likes/dislikes, optional menu photo analysis, and preference filters, with a memory of past suggestions so they aren't repeated
 - **14 item types**: Whiskey, Wine, Cocktail, Vodka, Gin, Espresso, Latte, Cappuccino, Cold Brew, Pour Over, Coffee, Cigar, Dessert, and Custom
 - **Venues** — capture bars, restaurants, cafes, and lounges with name, address, website, type, rating, and linked items. Create from photos or extract from URLs (including Google Maps links)
 - **Friends** — invite friends via shareable links, browse each other's collections and venues, leave thoughts (comments + ratings) on items
@@ -50,6 +50,8 @@ Track your drinks, coffee, desserts, and venues. Snap a photo, let AI do the res
 | `friend-invites` | `/partitionKey` (invite code) | Invite codes for friend discovery |
 | `thoughts` | `/partitionKey` (targetUserId) | Friend thoughts/comments on items and venues |
 | `notifications` | `/partitionKey` (userId) | In-app notification records |
+| `recommendation-threads` | `/partitionKey` (userId) | Recommendation results the user saved to history |
+| `recommendation-memory` | `/partitionKey` (userId) | One document per user: items already suggested and items dismissed |
 
 ### Friendship Dual-Document Pattern
 

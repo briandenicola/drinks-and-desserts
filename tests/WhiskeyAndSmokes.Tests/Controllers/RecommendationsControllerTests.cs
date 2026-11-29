@@ -152,4 +152,72 @@ public class RecommendationsControllerTests : IClassFixture<CustomWebApplication
         var response = await _client.PostAsJsonAsync("/api/recommendations", request);
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
     }
+
+    [Fact]
+    public async Task GetMemory_ReturnsTheUsersMemory()
+    {
+        _factory.RecommendationService
+            .GetRecommendationMemoryAsync(TestUserId, Arg.Any<CancellationToken>())
+            .Returns(new RecommendationMemory
+            {
+                Id = TestUserId,
+                UserId = TestUserId,
+                Entries = [new RecommendationMemoryEntry { Name = "Ardbeg 10", TimesRecommended = 2 }]
+            });
+
+        var response = await _client.GetAsync("/api/recommendations/memory");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<RecommendationMemory>();
+        body!.Entries.Should().ContainSingle(e => e.Name == "Ardbeg 10" && e.TimesRecommended == 2);
+    }
+
+    [Fact]
+    public async Task Dismiss_WithName_ReturnsUpdatedMemory()
+    {
+        _factory.RecommendationService
+            .DismissRecommendationAsync(TestUserId, Arg.Is<DismissRecommendationRequest>(r => r.Name == "Malibu"), Arg.Any<CancellationToken>())
+            .Returns(new RecommendationMemory
+            {
+                Id = TestUserId,
+                UserId = TestUserId,
+                Entries = [new RecommendationMemoryEntry { Name = "Malibu", Dismissed = true }]
+            });
+
+        var response = await _client.PostAsJsonAsync("/api/recommendations/memory/dismiss",
+            new DismissRecommendationRequest { Name = "Malibu", Type = "rum" });
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<RecommendationMemory>();
+        body!.Entries.Should().ContainSingle(e => e.Name == "Malibu" && e.Dismissed);
+    }
+
+    [Fact]
+    public async Task Dismiss_WithoutName_Returns400()
+    {
+        var response = await _client.PostAsJsonAsync("/api/recommendations/memory/dismiss",
+            new DismissRecommendationRequest { Name = "  " });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task RemoveMemoryEntry_ReturnsNoContent()
+    {
+        var response = await _client.DeleteAsync("/api/recommendations/memory/entry-1");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await _factory.RecommendationService.Received()
+            .RemoveRecommendationMemoryEntryAsync(TestUserId, "entry-1", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ClearMemory_ReturnsNoContent()
+    {
+        var response = await _client.DeleteAsync("/api/recommendations/memory");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await _factory.RecommendationService.Received()
+            .ClearRecommendationMemoryAsync(TestUserId, Arg.Any<CancellationToken>());
+    }
 }

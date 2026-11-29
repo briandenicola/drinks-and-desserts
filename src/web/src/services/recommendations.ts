@@ -16,6 +16,7 @@ export interface RecommendedItem {
   reason: string
   similarToItemId?: string
   matchedFromMenu: boolean
+  previouslyRecommended?: boolean
 }
 
 export interface RecommendationResponse {
@@ -34,6 +35,25 @@ export interface RecommendationThread {
   basedOnItems: string[]
   extractedMenuItems?: string[]
   createdAt: string
+}
+
+export interface RecommendationMemoryEntry {
+  id: string
+  name: string
+  type?: string
+  brand?: string
+  firstRecommendedAt: string
+  lastRecommendedAt: string
+  timesRecommended: number
+  dismissed: boolean
+  dismissedAt?: string
+}
+
+export interface RecommendationMemory {
+  id: string
+  userId: string
+  entries: RecommendationMemoryEntry[]
+  updatedAt: string
 }
 
 export interface UserRatingProfile {
@@ -77,4 +97,14 @@ export const recommendationsApi = {
   getThread: (id: string) => api.get<RecommendationThread>(`/recommendations/threads/${id}`),
 
   deleteThread: (id: string) => api.delete(`/recommendations/threads/${id}`),
+
+  getMemory: () => api.get<RecommendationMemory>('/recommendations/memory'),
+
+  dismiss: (item: { name: string; type?: string; brand?: string }) =>
+    api.post<RecommendationMemory>('/recommendations/memory/dismiss', item),
+
+  removeMemoryEntry: (entryId: string) =>
+    api.delete(`/recommendations/memory/${encodeURIComponent(entryId)}`),
+
+  clearMemory: () => api.delete('/recommendations/memory'),
 }

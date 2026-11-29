@@ -57,6 +57,10 @@ public class RecommendedItem
 
     [JsonPropertyName("matchedFromMenu")]
     public bool MatchedFromMenu { get; set; }
+
+    /// <summary>True when this item was already suggested in an earlier run (from recommendation memory).</summary>
+    [JsonPropertyName("previouslyRecommended")]
+    public bool PreviouslyRecommended { get; set; }
 }
 
 public class RecommendationThread
@@ -96,6 +100,10 @@ public class UserRatingProfile
 
     [JsonPropertyName("topRatedItems")]
     public List<RatedItemSummary> TopRatedItems { get; set; } = [];
+
+    /// <summary>Lowest-rated items (2.0 and below), so the model knows what to steer away from.</summary>
+    [JsonPropertyName("lowRatedItems")]
+    public List<RatedItemSummary> LowRatedItems { get; set; } = [];
 
     [JsonPropertyName("itemTypePreferences")]
     public Dictionary<string, TypePreference> ItemTypePreferences { get; set; } = [];
@@ -144,4 +152,72 @@ public class TypePreference
 
     [JsonPropertyName("topRated")]
     public List<string> TopRated { get; set; } = [];
+}
+
+/// <summary>
+/// Per-user memory of what the recommendation engine has already suggested and what the
+/// user dismissed. One document per user (id == userId) in the "recommendation-memory" container.
+/// </summary>
+public class RecommendationMemory
+{
+    /// <summary>Entries kept per user; the oldest non-dismissed entries are dropped first.</summary>
+    public const int MaxEntries = 150;
+
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("userId")]
+    public string UserId { get; set; } = string.Empty;
+
+    [JsonPropertyName("entries")]
+    public List<RecommendationMemoryEntry> Entries { get; set; } = [];
+
+    [JsonPropertyName("updatedAt")]
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    [JsonPropertyName("partitionKey")]
+    public string PartitionKey => UserId;
+}
+
+public class RecommendationMemoryEntry
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
+    [JsonPropertyName("brand")]
+    public string? Brand { get; set; }
+
+    [JsonPropertyName("firstRecommendedAt")]
+    public DateTime FirstRecommendedAt { get; set; } = DateTime.UtcNow;
+
+    [JsonPropertyName("lastRecommendedAt")]
+    public DateTime LastRecommendedAt { get; set; } = DateTime.UtcNow;
+
+    [JsonPropertyName("timesRecommended")]
+    public int TimesRecommended { get; set; }
+
+    /// <summary>The user said "not for me" — never recommend this again.</summary>
+    [JsonPropertyName("dismissed")]
+    public bool Dismissed { get; set; }
+
+    [JsonPropertyName("dismissedAt")]
+    public DateTime? DismissedAt { get; set; }
+}
+
+public class DismissRecommendationRequest
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
+    [JsonPropertyName("brand")]
+    public string? Brand { get; set; }
 }

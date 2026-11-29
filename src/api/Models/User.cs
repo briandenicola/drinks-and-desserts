@@ -140,6 +140,27 @@ public class UserPreferences
 
     [JsonPropertyName("theme")]
     public string? Theme { get; set; }
+
+    /// <summary>
+    /// Standing taste likes fed to the recommendation engine (e.g. "peated scotch").
+    /// Null means "not sent by this client" so an update that omits it keeps the saved list.
+    /// </summary>
+    [JsonPropertyName("tasteLikes")]
+    public List<string>? TasteLikes { get; set; }
+
+    /// <summary>Standing dislikes the recommendation engine must steer away from (e.g. "coconut").</summary>
+    [JsonPropertyName("tasteDislikes")]
+    public List<string>? TasteDislikes { get; set; }
+
+    public const int MaxTasteEntries = 25;
+    public const int MaxTasteEntryLength = 100;
+
+    /// <summary>Trims, drops blanks and case-insensitive duplicates. Null stays null.</summary>
+    public static List<string>? NormalizeTasteList(List<string>? values) =>
+        values?.Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => v.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 }
 
 public static class AppThemes

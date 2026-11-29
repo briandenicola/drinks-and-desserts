@@ -6,6 +6,7 @@ import {
   type RecommendedItem,
   type UserRatingProfile,
   type RecommendationRequest,
+  type RecommendationMemoryEntry,
 } from '../services/recommendations'
 import { itemsApi } from '../services/items'
 
@@ -38,6 +39,11 @@ export const useRecommendationsStore = defineStore('recommendations', () => {
   const isSavingThread = ref(false)
   const savedThreadId = ref<string | null>(null)
   const lastRequest = ref<RecommendationRequest | null>(null)
+
+  // Memory: what the engine already suggested and what the user dismissed
+  const memoryEntries = ref<RecommendationMemoryEntry[]>([])
+  const isLoadingMemory = ref(false)
+  const dismissingItems = ref<Set<number>>(new Set())
 
   // Computed
   const hasRecommendations = computed(() => recommendations.value.length > 0)
@@ -114,6 +120,9 @@ export const useRecommendationsStore = defineStore('recommendations', () => {
       basedOnItems.value = data.basedOnItems
       extractedMenuItems.value = data.extractedMenuItems || []
       savedThreadId.value = null
+      savedItems.value = new Set()
+      // The server just recorded these suggestions; refresh what the memory card shows
+      void loadMemory()
     } catch (error: unknown) {
       console.error('Failed to get recommendations:', error)
       const apiError = error as { response?: { data?: { error?: string } } }
@@ -144,6 +153,7 @@ export const useRecommendationsStore = defineStore('recommendations', () => {
     isError.value = false
     savedItems.value = new Set()
     savingItems.value = new Set()
+    dismissingItems.value = new Set()
     isSavingThread.value = false
     savedThreadId.value = null
     lastRequest.value = null
@@ -167,6 +177,63 @@ export const useRecommendationsStore = defineStore('recommendations', () => {
       const newSet = new Set(savingItems.value)
       newSet.delete(index)
       savingItems.value = newSet
+    }
+  }
+
+  async function loadMemory() {
+    isLoadingMemory.value = true
+    try {
+      const { data } = await recommendationsApi.getMemory()
+      memoryEntries.value = data.entries
+    } catch (error) {
+      console.error('Failed to load recommendation memory:', error)
+    } finally {
+      isLoadingMemory.value = false
+    }
+  }
+
+  // "Not for me": remember the dismissal and drop the card from the current results
+  async function dismissRecommendation(rec: RecommendedItem, index: number) {
+    if (dismissingItems.value.has(index)) return
+
+    dismissingItems.value = new Set(dismissingItems.value).add(index)
+    try {
+      const { data } = await recommendationsApi.dismiss({
+        name: rec.name,
+        type: rec.type || undefined,
+        brand: rec.brand || undefined,
+      })
+      memoryEntries.value = data.entries
+      recommendations.value = recommendations.value.filter((r) => r !== rec)
+      // Card indexes shifted, so index-keyed state no longer lines up
+      const shift = (set: Set<number>) =>
+        new Set([...set].filter((i) => i !== index).map((i) => (i > index ? i - 1 : i)))
+      savedItems.value = shift(savedItems.value)
+      savingItems.value = shift(savingItems.value)
+      dismissingItems.value = shift(dismissingItems.value)
+    } catch (error) {
+      console.error('Failed to dismiss recommendation:', error)
+      const next = new Set(dismissingItems.value)
+      next.delete(index)
+      dismissingItems.value = next
+    }
+  }
+
+  async function forgetMemoryEntry(entryId: string) {
+    try {
+      await recommendationsApi.removeMemoryEntry(entryId)
+      memoryEntries.value = memoryEntries.value.filter((e) => e.id !== entryId)
+    } catch (error) {
+      console.error('Failed to forget recommendation:', error)
+    }
+  }
+
+  async function clearMemory() {
+    try {
+      await recommendationsApi.clearMemory()
+      memoryEntries.value = []
+    } catch (error) {
+      console.error('Failed to clear recommendation memory:', error)
     }
   }
 
@@ -207,6 +274,9 @@ export const useRecommendationsStore = defineStore('recommendations', () => {
     savingItems,
     isSavingThread,
     savedThreadId,
+    memoryEntries,
+    isLoadingMemory,
+    dismissingItems,
     // Computed
     hasRecommendations,
     // Actions
@@ -217,5 +287,9 @@ export const useRecommendationsStore = defineStore('recommendations', () => {
     reset,
     saveToWishlist,
     saveThread,
+    loadMemory,
+    dismissRecommendation,
+    forgetMemoryEntry,
+    clearMemory,
   }
 })

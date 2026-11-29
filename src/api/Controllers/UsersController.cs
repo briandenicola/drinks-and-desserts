@@ -57,6 +57,18 @@ public class UsersController : ControllerBase
         if (request.Preferences?.Theme != null && !AppThemes.IsValid(request.Preferences.Theme))
             return BadRequest(new { message = $"Invalid theme. Allowed values: {string.Join(", ", AppThemes.Ids)}" });
 
+        if (request.Preferences != null)
+        {
+            request.Preferences.TasteLikes = UserPreferences.NormalizeTasteList(request.Preferences.TasteLikes);
+            request.Preferences.TasteDislikes = UserPreferences.NormalizeTasteList(request.Preferences.TasteDislikes);
+            foreach (var list in new[] { request.Preferences.TasteLikes, request.Preferences.TasteDislikes })
+            {
+                if (list == null) continue;
+                if (list.Count > UserPreferences.MaxTasteEntries || list.Any(v => v.Length > UserPreferences.MaxTasteEntryLength))
+                    return BadRequest(new { message = $"Taste preferences are limited to {UserPreferences.MaxTasteEntries} entries of at most {UserPreferences.MaxTasteEntryLength} characters each." });
+            }
+        }
+
         using var activity = Diagnostics.Auth.StartActivity("UserUpdateProfile");
         var userId = GetUserId();
         activity?.SetTag("user.id", userId);
@@ -74,6 +86,9 @@ public class UsersController : ControllerBase
         {
             // Clients that omit theme must not wipe a previously saved selection
             request.Preferences.Theme ??= user.Preferences.Theme;
+            // Same for the taste lists: only an explicit list (even an empty one) replaces them
+            request.Preferences.TasteLikes ??= user.Preferences.TasteLikes;
+            request.Preferences.TasteDislikes ??= user.Preferences.TasteDislikes;
             user.Preferences = request.Preferences;
         }
         user.UpdatedAt = DateTime.UtcNow;

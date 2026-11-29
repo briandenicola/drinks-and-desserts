@@ -38,4 +38,24 @@ public interface IRecommendationService
     /// Delete a saved recommendation thread
     /// </summary>
     Task DeleteRecommendationThreadAsync(string userId, string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// What the engine remembers for this user: items it already suggested and items the user dismissed
+    /// </summary>
+    Task<RecommendationMemory> GetRecommendationMemoryAsync(string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Mark an item as "not for me" so it is never recommended again
+    /// </summary>
+    Task<RecommendationMemory> DismissRecommendationAsync(string userId, DismissRecommendationRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Forget a single remembered or dismissed item
+    /// </summary>
+    Task RemoveRecommendationMemoryEntryAsync(string userId, string entryId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Forget everything the engine remembers for this user
+    /// </summary>
+    Task ClearRecommendationMemoryAsync(string userId, CancellationToken cancellationToken = default);
 }

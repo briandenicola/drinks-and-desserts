@@ -406,4 +406,83 @@ public class UsersControllerTests : IClassFixture<CustomWebApplicationFactory>
         if (expected == HttpStatusCode.Forbidden)
             (await response.Content.ReadAsStringAsync()).Should().Contain("Read + write");
     }
+
+    [Fact]
+    public async Task UpdateMe_TasteLists_AreNormalizedAndSaved()
+    {
+        var user = CreateTestUser();
+        _factory.CosmosDb.GetAsync<User>("users", TestUserId, TestUserId).Returns(user);
+        _factory.CosmosDb.UpsertAsync("users", Arg.Any<User>(), Arg.Any<string>())
+            .Returns(callInfo => callInfo.ArgAt<User>(1));
+
+        var response = await _client.PutAsJsonAsync("/api/users/me", new UpdateUserRequest
+        {
+            Preferences = new UserPreferences
+            {
+                TasteLikes = [" peated scotch ", "Peated Scotch", ""],
+                TasteDislikes = ["coconut"]
+            }
+        });
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<User>();
+        body!.Preferences.TasteLikes.Should().Equal("peated scotch");
+        body.Preferences.TasteDislikes.Should().Equal("coconut");
+    }
+
+    [Fact]
+    public async Task UpdateMe_PreferencesWithoutTasteLists_KeepsSavedLists()
+    {
+        var user = CreateTestUser(u =>
+        {
+            u.Preferences.TasteLikes = ["peated scotch"];
+            u.Preferences.TasteDislikes = ["coconut"];
+        });
+        _factory.CosmosDb.GetAsync<User>("users", TestUserId, TestUserId).Returns(user);
+        _factory.CosmosDb.UpsertAsync("users", Arg.Any<User>(), Arg.Any<string>())
+            .Returns(callInfo => callInfo.ArgAt<User>(1));
+
+        var response = await _client.PutAsJsonAsync("/api/users/me", new UpdateUserRequest
+        {
+            Preferences = new UserPreferences { VenueSort = "type" }
+        });
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<User>();
+        body!.Preferences.TasteLikes.Should().Equal("peated scotch");
+        body.Preferences.TasteDislikes.Should().Equal("coconut");
+    }
+
+    [Fact]
+    public async Task UpdateMe_EmptyTasteList_ClearsIt()
+    {
+        var user = CreateTestUser(u => u.Preferences.TasteDislikes = ["coconut"]);
+        _factory.CosmosDb.GetAsync<User>("users", TestUserId, TestUserId).Returns(user);
+        _factory.CosmosDb.UpsertAsync("users", Arg.Any<User>(), Arg.Any<string>())
+            .Returns(callInfo => callInfo.ArgAt<User>(1));
+
+        var response = await _client.PutAsJsonAsync("/api/users/me", new UpdateUserRequest
+        {
+            Preferences = new UserPreferences { TasteDislikes = [] }
+        });
+
+        var body = await response.Content.ReadFromJsonAsync<User>();
+        body!.Preferences.TasteDislikes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateMe_TooManyTasteEntries_Returns400()
+    {
+        _factory.CosmosDb.GetAsync<User>("users", TestUserId, TestUserId).Returns(CreateTestUser());
+
+        var response = await _client.PutAsJsonAsync("/api/users/me", new UpdateUserRequest
+        {
+            Preferences = new UserPreferences
+            {
+                TasteLikes = Enumerable.Range(0, UserPreferences.MaxTasteEntries + 1).Select(i => $"like {i}").ToList()
+            }
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
 }
