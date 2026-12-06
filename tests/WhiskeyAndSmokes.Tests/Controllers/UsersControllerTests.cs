@@ -485,4 +485,51 @@ public class UsersControllerTests : IClassFixture<CustomWebApplicationFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
+
+    private void SetupDashboardData()
+    {
+        var items = new List<Item>
+        {
+            new() { Id = "d1", UserId = TestUserId, Name = "Lagavulin 16", Type = ItemType.Whiskey, Status = ItemStatus.Reviewed, UserRating = 4 },
+            new() { Id = "s1", UserId = TestUserId, Name = "Tiramisu", Type = ItemType.Dessert, Status = ItemStatus.Reviewed, UserRating = 5 },
+            new() { Id = "o1", UserId = TestUserId, Name = "Kumamoto Oysters", Type = ItemType.Oyster, Status = ItemStatus.Reviewed, UserRating = 5 },
+            new() { Id = "o2", UserId = TestUserId, Name = "Wellfleet Oysters", Type = ItemType.Oyster, Status = ItemStatus.Reviewed, UserRating = 3 },
+        };
+        _factory.CosmosDb.QueryAsync<Item>("items", TestUserId, Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<Expression<Func<Item, bool>>?>())
+            .Returns((items, (string?)null));
+        _factory.CosmosDb.QueryAsync<Capture>("captures", TestUserId, Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<Expression<Func<Capture, bool>>?>())
+            .Returns((new List<Capture>(), (string?)null));
+        _factory.CosmosDb.QueryAsync<Venue>("venues", TestUserId, Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<Expression<Func<Venue, bool>>?>())
+            .Returns((new List<Venue>(), (string?)null));
+    }
+
+    [Fact]
+    public async Task GetDashboard_CountsOystersSeparatelyFromDrinks()
+    {
+        SetupDashboardData();
+
+        var response = await _client.GetAsync("/api/users/me/dashboard");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<DashboardStats>();
+        body!.Summary.TotalItems.Should().Be(4);
+        body.Summary.DrinkCount.Should().Be(1);
+        body.Summary.DessertCount.Should().Be(1);
+        body.Summary.OysterCount.Should().Be(2);
+        body.Summary.AvgDrinkRating.Should().Be(4);
+        body.Summary.AvgOysterRating.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task GetRatingsDistribution_PutsOystersInOwnCategory()
+    {
+        SetupDashboardData();
+
+        var response = await _client.GetAsync("/api/users/me/stats/ratings-distribution");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<RatingDistribution>();
+        body!.Buckets.Where(b => b.Category == "oyster").Sum(b => b.Count).Should().Be(2);
+        body.Buckets.Where(b => b.Category == "drink").Sum(b => b.Count).Should().Be(1);
+    }
 }

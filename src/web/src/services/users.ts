@@ -152,8 +152,10 @@ export interface DashboardStats {
     totalItems: number
     drinkCount: number
     dessertCount: number
+    oysterCount: number
     avgDrinkRating: number
     avgDessertRating: number
+    avgOysterRating: number
     wishlistSize: number
     totalVenues: number
   }
@@ -175,7 +177,7 @@ export interface DashboardStats {
 
 export interface RatingBucket {
   rating: number
-  category: 'drink' | 'dessert'
+  category: 'drink' | 'dessert' | 'oyster'
   count: number
 }
 

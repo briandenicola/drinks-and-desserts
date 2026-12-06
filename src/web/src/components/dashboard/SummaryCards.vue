@@ -4,8 +4,10 @@ defineProps<{
     totalItems: number
     drinkCount: number
     dessertCount: number
+    oysterCount: number
     avgDrinkRating: number
     avgDessertRating: number
+    avgOysterRating: number
     wishlistSize: number
     totalVenues: number
   }
@@ -30,6 +32,10 @@ const cards = [
       <div class="text-2xl font-bold text-th-accent">{{ summary[card.key] }}</div>
       <div class="text-xs text-th-accent/70 mt-1">{{ card.label }}</div>
     </div>
+    <div v-if="summary.oysterCount > 0" class="bg-th-inset border border-th-line rounded-xl p-4 text-center">
+      <div class="text-2xl font-bold text-th-accent">{{ summary.oysterCount }}</div>
+      <div class="text-xs text-th-accent/70 mt-1">Oysters</div>
+    </div>
 
     <!-- Rating cards -->
     <div v-if="summary.avgDrinkRating > 0" class="bg-th-inset border border-th-line rounded-xl p-4 text-center">
@@ -39,6 +45,10 @@ const cards = [
     <div v-if="summary.avgDessertRating > 0" class="bg-th-inset border border-th-line rounded-xl p-4 text-center">
       <div class="text-2xl font-bold text-th-accent">{{ summary.avgDessertRating }}</div>
       <div class="text-xs text-th-accent/70 mt-1">Avg Dessert Rating</div>
+    </div>
+    <div v-if="summary.avgOysterRating > 0" class="bg-th-inset border border-th-line rounded-xl p-4 text-center">
+      <div class="text-2xl font-bold text-th-accent">{{ summary.avgOysterRating }}</div>
+      <div class="text-xs text-th-accent/70 mt-1">Avg Oyster Rating</div>
     </div>
   </div>
 </template>

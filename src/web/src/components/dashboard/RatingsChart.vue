@@ -27,6 +27,11 @@ const chartOption = computed(() => {
     const bucket = props.buckets.find(b => b.rating === r && b.category === 'dessert')
     return bucket?.count ?? 0
   })
+  const oysterData = ratings.map(r => {
+    const bucket = props.buckets.find(b => b.rating === r && b.category === 'oyster')
+    return bucket?.count ?? 0
+  })
+  const hasOysters = oysterData.some(c => c > 0)
 
   return {
     ...theme,
@@ -37,7 +42,7 @@ const chartOption = computed(() => {
     },
     legend: {
       ...theme.legend,
-      data: ['Drinks', 'Desserts'],
+      data: hasOysters ? ['Drinks', 'Desserts', 'Oysters'] : ['Drinks', 'Desserts'],
       bottom: 0,
     },
     grid: {
@@ -74,6 +79,16 @@ const chartOption = computed(() => {
         itemStyle: { color: '#d4956a' },
         barMaxWidth: 24,
       },
+      ...(hasOysters
+        ? [{
+            name: 'Oysters',
+            type: 'bar',
+            stack: 'total',
+            data: oysterData,
+            itemStyle: { color: '#7f9aa8' },
+            barMaxWidth: 24,
+          }]
+        : []),
     ],
   }
 })

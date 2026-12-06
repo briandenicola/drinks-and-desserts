@@ -385,15 +385,10 @@ public class UsersController : ControllerBase
         return Ok(stats);
     }
 
-    private static readonly HashSet<string> DrinkTypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ItemType.Whiskey, ItemType.Wine, ItemType.Cocktail, ItemType.Vodka, ItemType.Gin,
-        ItemType.Espresso, ItemType.Latte, ItemType.Cappuccino, ItemType.ColdBrew, ItemType.PourOver, ItemType.Coffee
-    };
-
     private static string ClassifyItem(Item item) =>
         item.Type.Equals(ItemType.Dessert, StringComparison.OrdinalIgnoreCase) ? "dessert" :
-        DrinkTypes.Contains(item.Type) ? "drink" : "drink";
+        item.Type.Equals(ItemType.Oyster, StringComparison.OrdinalIgnoreCase) ? "oyster" :
+        "drink";
 
     [HttpGet("me/dashboard")]
     public async Task<ActionResult<DashboardStats>> GetDashboard()
@@ -410,9 +405,11 @@ public class UsersController : ControllerBase
         var wishlistItems = allItems.Where(i => i.Status == ItemStatus.Wishlist).ToList();
         var drinkItems = collectionItems.Where(i => ClassifyItem(i) == "drink").ToList();
         var dessertItems = collectionItems.Where(i => ClassifyItem(i) == "dessert").ToList();
+        var oysterItems = collectionItems.Where(i => ClassifyItem(i) == "oyster").ToList();
 
         var ratedDrinks = drinkItems.Where(i => i.UserRating.HasValue && i.UserRating > 0).ToList();
         var ratedDesserts = dessertItems.Where(i => i.UserRating.HasValue && i.UserRating > 0).ToList();
+        var ratedOysters = oysterItems.Where(i => i.UserRating.HasValue && i.UserRating > 0).ToList();
 
         var now = DateTime.UtcNow;
         var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -431,8 +428,10 @@ public class UsersController : ControllerBase
                 TotalItems = collectionItems.Count,
                 DrinkCount = drinkItems.Count,
                 DessertCount = dessertItems.Count,
+                OysterCount = oysterItems.Count,
                 AvgDrinkRating = ratedDrinks.Count > 0 ? Math.Round(ratedDrinks.Average(i => i.UserRating!.Value), 1) : 0,
                 AvgDessertRating = ratedDesserts.Count > 0 ? Math.Round(ratedDesserts.Average(i => i.UserRating!.Value), 1) : 0,
+                AvgOysterRating = ratedOysters.Count > 0 ? Math.Round(ratedOysters.Average(i => i.UserRating!.Value), 1) : 0,
                 WishlistSize = wishlistItems.Count,
                 TotalVenues = allVenues.Count,
             },

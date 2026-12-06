@@ -25,11 +25,17 @@ public class DashboardSummary
     [JsonPropertyName("dessertCount")]
     public int DessertCount { get; set; }
 
+    [JsonPropertyName("oysterCount")]
+    public int OysterCount { get; set; }
+
     [JsonPropertyName("avgDrinkRating")]
     public double AvgDrinkRating { get; set; }
 
     [JsonPropertyName("avgDessertRating")]
     public double AvgDessertRating { get; set; }
+
+    [JsonPropertyName("avgOysterRating")]
+    public double AvgOysterRating { get; set; }
 
     [JsonPropertyName("wishlistSize")]
     public int WishlistSize { get; set; }
