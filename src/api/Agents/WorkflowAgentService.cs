@@ -423,19 +423,29 @@ public class WorkflowAgentService : IAgentService
         }).ToList();
     }
 
-    private static string NormalizeType(string? type)
+    internal static string NormalizeType(string? type)
     {
-        return type?.ToLowerInvariant() switch
+        var normalized = type?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(normalized)) return ItemType.Custom;
+
+        // Canonical values pass straight through (covers every built-in type, including coffee sub-types).
+        if (ItemType.All.Contains(normalized)) return normalized;
+
+        return normalized switch
         {
-            "whiskey" or "whisky" or "bourbon" or "scotch" or "rye" => ItemType.Whiskey,
-            "wine" or "red wine" or "white wine" or "rosé" => ItemType.Wine,
-            "cocktail" or "mixed drink" => ItemType.Cocktail,
-            "vodka" => ItemType.Vodka,
-            "gin" or "gin and tonic" or "g&t" => ItemType.Gin,
-            "cigar" => ItemType.Cigar,
-            "dessert" or "cake" or "pie" or "pastry" or "ice cream" or "cookie" or "brownie"
+            "whisky" or "bourbon" or "scotch" or "rye" => ItemType.Whiskey,
+            "red wine" or "white wine" or "rosé" or "rose" or "champagne" or "sparkling wine" => ItemType.Wine,
+            "mixed drink" => ItemType.Cocktail,
+            "gin and tonic" or "g&t" => ItemType.Gin,
+            "cigars" => ItemType.Cigar,
+            "desserts" or "cake" or "pie" or "pastry" or "ice cream" or "cookie" or "brownie"
                 or "cheesecake" or "tiramisu" or "crème brûlée" or "mousse" or "tart"
                 or "pudding" or "soufflé" or "macaron" or "chocolate" => ItemType.Dessert,
+            "oysters" or "raw oyster" or "raw oysters" or "oysters on the half shell" or "half shell"
+                or "oysters rockefeller" or "grilled oysters" or "chargrilled oysters" => ItemType.Oyster,
+            "cold brew" or "coldbrew" or "nitro cold brew" or "iced coffee" => ItemType.ColdBrew,
+            "pour over" or "pourover" => ItemType.PourOver,
+            "flat white" => ItemType.Latte,
             _ => ItemType.Custom
         };
     }

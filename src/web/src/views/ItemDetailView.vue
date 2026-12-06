@@ -148,8 +148,15 @@ const typeOptions = [
   { label: 'Cocktail', value: 'cocktail' },
   { label: 'Vodka', value: 'vodka' },
   { label: 'Gin', value: 'gin' },
+  { label: 'Espresso', value: 'espresso' },
+  { label: 'Latte', value: 'latte' },
+  { label: 'Cappuccino', value: 'cappuccino' },
+  { label: 'Cold Brew', value: 'cold-brew' },
+  { label: 'Pour Over', value: 'pour-over' },
+  { label: 'Coffee', value: 'coffee' },
   { label: 'Cigar', value: 'cigar' },
   { label: 'Dessert', value: 'dessert' },
+  { label: 'Oyster', value: 'oyster' },
   { label: 'Custom', value: 'custom' },
 ]
 

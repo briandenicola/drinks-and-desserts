@@ -243,7 +243,7 @@ public class RecommendationService : IRecommendationService
 
 For each item, provide:
 1. The exact name as it appears on the menu
-2. The type (whiskey, wine, cocktail, vodka, gin, cigar, dessert, coffee, espresso, latte, etc.)
+2. The type (whiskey, wine, cocktail, vodka, gin, cigar, dessert, oyster, coffee, espresso, latte, etc.)
 3. Any visible brand, vintage, or category information
 
 Return ONLY a JSON array of strings, where each string is the full item listing as it appears on the menu.

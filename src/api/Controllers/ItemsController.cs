@@ -409,7 +409,7 @@ public class ItemsController : ControllerBase
         if (string.IsNullOrWhiteSpace(request.Name))
             return BadRequest(new { message = "Name is required" });
         if (string.IsNullOrWhiteSpace(request.Type) || !ItemType.All.Contains(request.Type))
-            return BadRequest(new { message = "Valid type is required (whiskey, wine, cocktail, vodka, gin, cigar, dessert)" });
+            return BadRequest(new { message = $"Valid type is required ({string.Join(", ", ItemType.All)})" });
 
         var item = new Item
         {

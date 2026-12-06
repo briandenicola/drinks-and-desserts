@@ -91,6 +91,7 @@ const typeColors: Record<string, string> = {
   cocktail: 'bg-sky-600',
   cigar: 'bg-th-brand',
   dessert: 'bg-pink-600',
+  oyster: 'bg-slate-500',
   vodka: 'bg-blue-500',
   gin: 'bg-emerald-600',
 }
@@ -101,6 +102,7 @@ const typeTextColors: Record<string, string> = {
   cocktail: 'text-th-sky',
   cigar: 'text-th-accent',
   dessert: 'text-th-pink',
+  oyster: 'text-th-blue',
   vodka: 'text-th-blue',
   gin: 'text-th-emerald',
 }

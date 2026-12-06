@@ -30,6 +30,7 @@ const categoryOptions = [
   { label: 'Coffee', value: 'coffee' },
   { label: 'Cigar', value: 'cigar' },
   { label: 'Dessert', value: 'dessert' },
+  { label: 'Oyster', value: 'oyster' },
   { label: 'Custom', value: 'custom' },
 ]
 

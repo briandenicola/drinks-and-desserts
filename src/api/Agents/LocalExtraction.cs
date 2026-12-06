@@ -89,6 +89,9 @@ internal static class LocalExtraction
                 "arturo fuente", "davidoff", "oliva", "my father", "liga privada", "opus x",
                 "ashton", "rocky patel", "perdomo", "macanudo", "punch", "hoyo de monterrey",
                 "robusto", "torpedo", "churchill", "corona", "toro", "maduro", "connecticut"]),
+            ["oyster"] = ("oyster", ["oyster", "kumamoto", "kusshi", "blue point", "bluepoint", "wellfleet",
+                "malpeque", "island creek", "fanny bay", "shigoku", "beausoleil", "hama hama",
+                "olympia oyster", "half shell", "rockefeller"]),
             ["espresso"] = ("espresso", ["espresso", "ristretto", "doppio", "lungo", "macchiato"]),
             ["latte"] = ("latte", ["latte", "flat white", "oat milk latte", "vanilla latte", "matcha latte",
                 "chai latte", "pumpkin spice latte", "caramel latte"]),
@@ -194,6 +197,7 @@ internal static class LocalExtraction
         if (lower.Contains("gin") || lower.Contains("hendrick") || lower.Contains("tanqueray") || lower.Contains("bombay")) return ItemType.Gin;
         if (lower.Contains("whiskey") || lower.Contains("whisky") || lower.Contains("bourbon") || lower.Contains("scotch")) return ItemType.Whiskey;
         if (lower.Contains("dessert") || lower.Contains("cake") || lower.Contains("pie") || lower.Contains("pastry") || lower.Contains("ice cream") || lower.Contains("cookie") || lower.Contains("brownie") || lower.Contains("cheesecake") || lower.Contains("tiramisu")) return ItemType.Dessert;
+        if (lower.Contains("oyster") || lower.Contains("kumamoto") || lower.Contains("kusshi") || lower.Contains("half shell")) return ItemType.Oyster;
         if (lower.Contains("espresso") || lower.Contains("ristretto") || lower.Contains("doppio") || lower.Contains("macchiato")) return ItemType.Espresso;
         if (lower.Contains("latte") || lower.Contains("flat white")) return ItemType.Latte;
         if (lower.Contains("cappuccino")) return ItemType.Cappuccino;

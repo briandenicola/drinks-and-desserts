@@ -59,6 +59,7 @@ const filterOptions = [
   { label: 'Coffee', value: 'coffee' as string | undefined },
   { label: 'Cigar', value: 'cigar' as string | undefined },
   { label: 'Dessert', value: 'dessert' as string | undefined },
+  { label: 'Oyster', value: 'oyster' as string | undefined },
   { label: 'Custom', value: 'custom' as string | undefined },
 ]
 

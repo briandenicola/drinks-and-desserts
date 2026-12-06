@@ -38,6 +38,7 @@ const availableTypes = [
   'gin',
   'cigar',
   'dessert',
+  'oyster',
   'coffee',
   'espresso',
   'latte',
